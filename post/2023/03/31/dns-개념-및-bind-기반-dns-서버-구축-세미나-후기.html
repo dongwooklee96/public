@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="ko-KR">
+  <head>
+    <link rel="stylesheet" href="//cdnjs.cloudflare.com/ajax/libs/highlight.js/9.12.0/styles/atom-one-light.min.css">
+    <script src="//cdnjs.cloudflare.com/ajax/libs/highlight.js/9.12.0/highlight.min.js"></script>
+    <script type="text/javascript" src="https://platform.linkedin.com/badges/js/profile.js" async defer>
+    </script>
+    <script>hljs.initHighlightingOnLoad();</script>
+
+    <link rel="apple-touch-icon" sizes="180x180" href="../../../../images/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="../../../../images/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="../../../../images/favicon-16x16.png">
+    <link rel="manifest" href="../../../../images/site.webmanifest">
+
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="개발자 이동욱의 블로그 입니다.">
+    <title>DNS 개념 및 BIND 기반 DNS 서버 구축 - 세미나 후기 | 개발자 이동욱</title>
+    <link rel="stylesheet" href="../../../../css/style.css" />
+    <link rel="stylesheet" href="../../../../css/fonts.css" />
+    <link rel="stylesheet" href="https://dongwooklee96.github.io/css/theme-override.css">
+    <header>
+
+  <nav>
+    <ul>
+      
+      
+      <li class="pull-left ">
+        <a href="https://dongwooklee96.github.io/">개발자 이동욱</a>
+      </li>
+      
+      
+      <li class="pull-left ">
+        <a href="../../../../categories/">카테고리</a>
+      </li>
+      
+      
+      <li class="pull-left ">
+        <a href="../../../../tags/">태그</a>
+      </li>
+      
+      
+      <li class="pull-left ">
+        <a href="../../../../works.html">포트폴리오</a>
+      </li>
+      
+
+    </ul>
+  </nav>
+  
+</header>
+
+    <meta name="google-site-verification" content="8He6x5Jy_qOvk1-o8TaN16TjmT9bZUA07bfm25WJhT0" />
+  
+<script>
+  (function() {
+    var w = window;
+    if (w.ChannelIO) {
+      return (window.console.error || window.console.log || function(){})('ChannelIO script included twice.');
+    }
+    var ch = function() {
+      ch.c(arguments);
+    };
+    ch.q = [];
+    ch.c = function(args) {
+      ch.q.push(args);
+    };
+    w.ChannelIO = ch;
+    function l() {
+      if (w.ChannelIOInitialized) {
+        return;
+      }
+      w.ChannelIOInitialized = true;
+      var s = document.createElement('script');
+      s.type = 'text/javascript';
+      s.async = true;
+      s.src = 'https://cdn.channel.io/plugin/ch-plugin-web.js';
+      s.charset = 'UTF-8';
+      var x = document.getElementsByTagName('script')[0];
+      x.parentNode.insertBefore(s, x);
+    }
+    if (document.readyState === 'complete') {
+      l();
+    } else if (window.attachEvent) {
+      window.attachEvent('onload', l);
+    } else {
+      window.addEventListener('DOMContentLoaded', l, false);
+      window.addEventListener('load', l, false);
+    }
+  })();
+  ChannelIO('boot', {
+    "pluginKey": "9206e085-d806-4e2a-8f28-852d12262f83"
+  });
+</script>
+<script src="https://buttr.dev/butter.js" data-site-id="bfjtxbyxzd" async></script>
+
+  </head>
+
+  <body>
+    <div class="page-container">
+      <div class="main-content">
+        <br/>
+
+<div class="article-meta">
+<h1><span class="title">DNS 개념 및 BIND 기반 DNS 서버 구축 - 세미나 후기</span></h1>
+<h2 class="author">이동욱</h2>
+<h2 class="date">2023/03/31</h2>
+<p class="terms">
+  
+  
+  Categories: <a href="../../../../categories/%ED%9A%8C%EA%B3%A0">회고</a> 
+  
+  
+  
+  
+</p>
+</div>
+
+
+<div class="content-wrapper">
+  <main>
+    <p><img src="https://dl.dropbox.com/s/buyfi90op86r8q2/Screenshot%202023-03-31%20at%2014.00.07.png" alt=""></p>
+<h3 id="dns란-무엇인가">DNS란 무엇인가?</h3>
+<hr>
+<ul>
+<li>
+<p>최초 개발 시 네트워크상에서 외우기 어렵고 복잡한 IP 주소를 호스트 이름에 맵핑 시키는 방법론이다.</p>
+</li>
+<li>
+<p>인터넷에 연결된 호스트가 늘어남에 따라서 호스트 주소를 기억하기 힘들다.</p>
+</li>
+<li>
+<p>인터넷 연결 호스트의 증가로, HOSTS.TXT 파일의 내용을 갱신/관리하기 곤란하다.</p>
+</li>
+<li>
+<p>DNS 도입으로 도메인 네임을 사용한 호스트 접속, 전자메일 송수신을 위한 전자메일 라우팅 체계가 DNS를 기반으로 확립</p>
+</li>
+</ul>
+<h3 id="dns의-중요성">DNS의 중요성</h3>
+<hr>
+<ul>
+<li>
+<p>우리가 일상에서 사용하는 대부분의 인터넷 서비스가 영향을 받는다.</p>
+</li>
+<li>
+<p>장애가 아닌 설정 오류도 이용자의 서비스 접속시 영향을 줄 수 있다.</p>
+</li>
+</ul>
+<h3 id="dns-특징">DNS 특징</h3>
+<hr>
+<ul>
+<li>
+<p>트리 구조의 도메인 네임 체계</p>
+</li>
+<li>
+<p>생성된 도메인 네임은 언제나 유일하도록 네임 체계를 구성한다.</p>
+</li>
+<li>
+<p>분산 구조형 데이터베이스</p>
+<ul>
+<li>데이터베이스 시스템 (DNS 네임서버)의 분산 구성</li>
+<li>데이터의 영역별 구분 및 분산관리</li>
+<li>HOSTS.TXT는 중앙의 NIC에서 일관 관리 -&gt; 호스트 증가에 따른 갱신 관리 문제가 발생한다.</li>
+</ul>
+</li>
+<li>
+<p>상위로부터 하위 도메인은 위임 받는다.</p>
+</li>
+<li>
+<p>DNS 레코드를 이용한 다양한 정보 제공</p>
+<ul>
+<li>도메인 네임에 설정하는 데이터 유형은 리소스 레코드로 정의한다.</li>
+<li>레코드 타입의 예시 i.e. A(IPv4), AAAA(IPv4), MX(메일서버), NS(네임서버)</li>
+</ul>
+</li>
+</ul>
+<h3 id="도메인-네임의-구성">도메인 네임의 구성</h3>
+<hr>
+<ul>
+<li>도메인 네임은 레이블의 조합으로 구성
+<ul>
+<li><code>kisa.or.kr</code>, <code>kisa</code>, <code>or</code>, <code>kr</code> 의 레이블로 구성된다.</li>
+<li>&quot;&quot; 레이블은 특수한 레이블로써 루트 도메인을 의미한다.</li>
+<li>레이블은 최대 63 바이트를 초과할 수 없다.</li>
+<li>도메인 네임의 인터넷에 유일하게 존재해야 함</li>
+</ul>
+</li>
+</ul>
+<h3 id="dns-서버-구성">DNS 서버 구성</h3>
+<hr>
+<ul>
+<li>
+<p>권한 DNS (Authoritative 네임 서버)</p>
+<ul>
+<li>도메인 존 데이터를 적재하여 응답하는 네임서버를 가지는 서버</li>
+<li>마스터와 슬레이브로 구성된다. (이중화 / 다중화 구현)
+일부 DNS 서버 시스템의 장애 시에도 도메인 존 데이터는 언제나 가용 상태 유지</li>
+<li>마스터와 슬레이브 서버는 관리자 입장에서 구분하는 것이다.</li>
+<li>BIND 프로그램에서는 설정 타입을 마스터로 구성하면 마스터, 슬레이브로 구성하면 슬레이브로 사용할 수 있다.</li>
+</ul>
+</li>
+<li>
+<p>캐시 DNS 서버 (리커시브 네임 서버)</p>
+<ul>
+<li>타 호스트를 대신해서 인터넷 전체에서 질의된 DNS 데이터를 조회, 응답하는 네임서버</li>
+<li>네임서버 기능부와 리졸버 기능부를 조합하여 구현된 서버 프로세스 S/W</li>
+<li>캐시 관리, 질의 응답 절차를 통해서 파악된 데이터의 캐싱</li>
+<li>리졸버 기능을 위해 루트 네임서버 IP 주소 정보의 설정을 필요로 한다.</li>
+</ul>
+</li>
+</ul>
+<h3 id="인터넷-서비스에서-dns-동작">인터넷 서비스에서 DNS 동작</h3>
+<hr>
+<p><img src="https://dl.dropbox.com/s/0o3734ugz5rofdu/Screenshot%202023-03-31%20at%2014.26.35.png" alt=""></p>
+<h3 id="dns-관리는-기본적으로-어떻게-이루어지는가">DNS 관리는 기본적으로 어떻게 이루어지는가?</h3>
+<hr>
+<p><img src="https://dl.dropbox.com/s/uqapx474femd5y1/Screenshot%202023-03-31%20at%2014.31.34.png" alt=""></p>
+<ul>
+<li>
+<p>도메인을 등록할 때 네임서버를 두대를 등록하고 마스터를 등록하지 않는다.</p>
+</li>
+<li>
+<p>마스터는 숨겨져 있고, 슬레이브만 외부로 노출되어있다.</p>
+</li>
+</ul>
+<h3 id="네임서버-구성-설정-1-단계--도메인의-위임설정-등록">네임서버 구성 설정 1 단계- 도메인의 위임설정 등록</h3>
+<hr>
+<p><img src="https://dl.dropbox.com/s/mlidygq7hhmy7au/Screenshot%202023-03-31%20at%2014.35.15.png" alt=""></p>
+<ul>
+<li>
+<p>도메인 주소를 네임 서버에 등록한다.</p>
+</li>
+<li>
+<p>마스터 네임서버에만 존 반영하면, 슬레이브에는 자동으로 반영된다.</p>
+</li>
+</ul>
+<h3 id="참고-문헌">참고 문헌</h3>
+<ul>
+<li><a href="https://event-us.kr/Ut2KSHw11cCG/event/57853">DNS 개념 및 BIND 기반 DNS 서버 구축</a></li>
+</ul>
+
+    <a href="../../../../"> >> Home</a>
+  </main>
+</div>
+      </div> 
+    </div> 
+  <script src="https://utteranc.es/client.js"
+      repo="dongwooklee96/dongwooklee96.github.io"
+      issue-term="pathname"
+      theme="github-light"
+      crossorigin="anonymous"
+      async>
+  </script>
+  <footer>
+      
+<script>
+(function() {
+  function center_el(tagName) {
+    var tags = document.getElementsByTagName(tagName), i, tag;
+    for (i = 0; i < tags.length; i++) {
+      tag = tags[i];
+      var parent = tag.parentElement;
+      
+      if (parent.childNodes.length === 1) {
+        
+        if (parent.nodeName === 'A') {
+          parent = parent.parentElement;
+          if (parent.childNodes.length != 1) continue;
+        }
+        if (parent.nodeName === 'P') parent.style.textAlign = 'center';
+      }
+    }
+  }
+  var tagNames = ['img', 'embed', 'object'];
+  for (var i = 0; i < tagNames.length; i++) {
+    center_el(tagNames[i]);
+  }
+})();
+</script>
+
+      
+      <hr/>
+      <a href="mailto:sh95119@gmail.com">Mail</a> | <a href="https://github.com/dongwooklee96">Github</a> | <a href="https://www.linkedin.com/in/michael--lee96/">LinkedIn</a> | <a href="https://www.slideshare.net/DongWookLee57">SlideShare</a>
+      
+    </footer>
+    <script>
+(function(f, a, t, h, o, m){
+	a[h]=a[h]||function(){
+		(a[h].q=a[h].q||[]).push(arguments)
+	};
+	o=f.createElement('script'),
+	m=f.getElementsByTagName('script')[0];
+	o.async=1; o.src=t; o.id='fathom-script';
+	m.parentNode.insertBefore(o,m)
+})(document, window, '//analytics.example.com/tracker.js', 'fathom');
+fathom('set', 'siteId', 'ABCDE');
+fathom('trackPageview');
+</script>
+
+  </body>
+  
+</html>

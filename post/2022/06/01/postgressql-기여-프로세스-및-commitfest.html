@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="ko-KR">
+  <head>
+    <link rel="stylesheet" href="//cdnjs.cloudflare.com/ajax/libs/highlight.js/9.12.0/styles/atom-one-light.min.css">
+    <script src="//cdnjs.cloudflare.com/ajax/libs/highlight.js/9.12.0/highlight.min.js"></script>
+    <script type="text/javascript" src="https://platform.linkedin.com/badges/js/profile.js" async defer>
+    </script>
+    <script>hljs.initHighlightingOnLoad();</script>
+
+    <link rel="apple-touch-icon" sizes="180x180" href="../../../../images/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="../../../../images/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="../../../../images/favicon-16x16.png">
+    <link rel="manifest" href="../../../../images/site.webmanifest">
+
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="개발자 이동욱의 블로그 입니다.">
+    <title>PostgresSQL 기여 프로세스 및 Commitfest | 개발자 이동욱</title>
+    <link rel="stylesheet" href="../../../../css/style.css" />
+    <link rel="stylesheet" href="../../../../css/fonts.css" />
+    <link rel="stylesheet" href="https://dongwooklee96.github.io/css/theme-override.css">
+    <header>
+
+  <nav>
+    <ul>
+      
+      
+      <li class="pull-left ">
+        <a href="https://dongwooklee96.github.io/">개발자 이동욱</a>
+      </li>
+      
+      
+      <li class="pull-left ">
+        <a href="../../../../categories/">카테고리</a>
+      </li>
+      
+      
+      <li class="pull-left ">
+        <a href="../../../../tags/">태그</a>
+      </li>
+      
+      
+      <li class="pull-left ">
+        <a href="../../../../works.html">포트폴리오</a>
+      </li>
+      
+
+    </ul>
+  </nav>
+  
+</header>
+
+    <meta name="google-site-verification" content="8He6x5Jy_qOvk1-o8TaN16TjmT9bZUA07bfm25WJhT0" />
+  
+<script>
+  (function() {
+    var w = window;
+    if (w.ChannelIO) {
+      return (window.console.error || window.console.log || function(){})('ChannelIO script included twice.');
+    }
+    var ch = function() {
+      ch.c(arguments);
+    };
+    ch.q = [];
+    ch.c = function(args) {
+      ch.q.push(args);
+    };
+    w.ChannelIO = ch;
+    function l() {
+      if (w.ChannelIOInitialized) {
+        return;
+      }
+      w.ChannelIOInitialized = true;
+      var s = document.createElement('script');
+      s.type = 'text/javascript';
+      s.async = true;
+      s.src = 'https://cdn.channel.io/plugin/ch-plugin-web.js';
+      s.charset = 'UTF-8';
+      var x = document.getElementsByTagName('script')[0];
+      x.parentNode.insertBefore(s, x);
+    }
+    if (document.readyState === 'complete') {
+      l();
+    } else if (window.attachEvent) {
+      window.attachEvent('onload', l);
+    } else {
+      window.addEventListener('DOMContentLoaded', l, false);
+      window.addEventListener('load', l, false);
+    }
+  })();
+  ChannelIO('boot', {
+    "pluginKey": "9206e085-d806-4e2a-8f28-852d12262f83"
+  });
+</script>
+<script src="https://buttr.dev/butter.js" data-site-id="bfjtxbyxzd" async></script>
+
+  </head>
+
+  <body>
+    <div class="page-container">
+      <div class="main-content">
+        <br/>
+
+<div class="article-meta">
+<h1><span class="title">PostgresSQL 기여 프로세스 및 Commitfest</span></h1>
+<h2 class="author">이동욱</h2>
+<h2 class="date">2022/06/01</h2>
+<p class="terms">
+  
+  
+  Categories: <a href="../../../../categories/%EA%B8%B0%ED%83%80">기타</a> 
+  
+  
+  
+  Tags: <a href="../../../../tags/%EC%98%A4%ED%94%88%EC%86%8C%EC%8A%A4">오픈소스</a> 
+  
+  
+</p>
+</div>
+
+
+<div class="content-wrapper">
+  <main>
+    <ul>
+<li>우선 여태까지 이것을 몰랐다는 것이 조금은 부끄럽지만 적어보도록 하겠다.</li>
+</ul>
+<p><img src="https://dl.dropbox.com/s/u42mqoyj3j89ge3/Screen%20Shot%202022-06-01%20at%2021.56.14.png" alt=""></p>
+<ul>
+<li>
+<p>기여를 하는 프로세스는 위의 그림과 같이 두 가지가 있다. 첫 번째는 메일링 리스트에 바로 패치를 보내면, 커미터가 그것을 바로 커밋하는 것이다.</p>
+</li>
+<li>
+<p>두 번째는 먼저 패치를 메일링 리스트에 올리고 나서, <a href="https://commitfest.postgresql.org/">Commitfests</a> 에다가 올리는 것이다. 그래야지 지속적으로 관리가 된다고 한다.</p>
+</li>
+<li>
+<p>나는 여태까지 그냥 메일링 리스트에 올라가면 자동으로 커밋 페스트에 올라가거나 아니면 메인테이너가 컨트리뷰터들이 올려주는 줄 알았다. 아마도 사소한 패치 위주로 올려서 그런 것 같다.</p>
+</li>
+</ul>
+<p><img src="https://dl.dropbox.com/s/riipboe76hjiztk/Screen%20Shot%202022-06-01%20at%2021.59.25.png" alt=""></p>
+<ul>
+<li>위의 커밋페스트에서 패치를 만드는 폼인데 디스크립션이랑 토픽은 상황에 맞게 알아서 정해주고 맨 아래 <code>Specify thread msgId</code> 부분만, 아까 메일링 리스트에 할당된 쓰레드 아이디를 넣어주면 된다.</li>
+</ul>
+<p><img src="https://dl.dropbox.com/s/b3ljq1pzh1egzm7/Screen%20Shot%202022-06-01%20at%2022.03.31.png" alt=""></p>
+<ul>
+<li>
+<p>그렇게 되면, 패치가 올라가게 되고, 패치가 관리될 수 있는 것이다. 마치 깃 허브 이슈나 지라 티켓처럼 이슈를 관리한다고 보면 된다.</p>
+</li>
+<li>
+<p>여태까지 바보 같이 메일링 리스트만 열심히 보고 있었다. 사실 메일 제목만 보는 날이 더 많지만 물론 커밋 페스트의 존재는 알고 있었지만, 정확히 어떻게 사용하는지 몰라서 안보고 있었는데 적극적으로 보도록 해야겠다.</p>
+</li>
+<li>
+<p>스테판은 나에게 리뷰가 필요한 패치에 대해서 리뷰를 해도 좋고, 테스트 코드를 작성하면 더 좋을 것이라고 했다.</p>
+</li>
+<li>
+<p>빨리 테스트코드를 작성하는 법에 익숙해져서 리뷰를 기다리는 패치들이나 테스트 코드가 없는 패치들에게 왕창 테스트 코드를 날릴 날이 왔으면 좋겠다. :)</p>
+</li>
+</ul>
+<h3 id="참고-문헌">참고 문헌</h3>
+<hr>
+<ul>
+<li>
+<p><a href="https://wiki.postgresql.org/wiki/Submitting_a_Patch">Postgres Wiki - Submitting_a_Patch</a></p>
+</li>
+<li>
+<p><a href="https://commitfest.postgresql.org/">PostgreSQL - Commitfest</a></p>
+</li>
+</ul>
+
+    <a href="../../../../"> >> Home</a>
+  </main>
+</div>
+      </div> 
+    </div> 
+  <script src="https://utteranc.es/client.js"
+      repo="dongwooklee96/dongwooklee96.github.io"
+      issue-term="pathname"
+      theme="github-light"
+      crossorigin="anonymous"
+      async>
+  </script>
+  <footer>
+      
+<script>
+(function() {
+  function center_el(tagName) {
+    var tags = document.getElementsByTagName(tagName), i, tag;
+    for (i = 0; i < tags.length; i++) {
+      tag = tags[i];
+      var parent = tag.parentElement;
+      
+      if (parent.childNodes.length === 1) {
+        
+        if (parent.nodeName === 'A') {
+          parent = parent.parentElement;
+          if (parent.childNodes.length != 1) continue;
+        }
+        if (parent.nodeName === 'P') parent.style.textAlign = 'center';
+      }
+    }
+  }
+  var tagNames = ['img', 'embed', 'object'];
+  for (var i = 0; i < tagNames.length; i++) {
+    center_el(tagNames[i]);
+  }
+})();
+</script>
+
+      
+      <hr/>
+      <a href="mailto:sh95119@gmail.com">Mail</a> | <a href="https://github.com/dongwooklee96">Github</a> | <a href="https://www.linkedin.com/in/michael--lee96/">LinkedIn</a> | <a href="https://www.slideshare.net/DongWookLee57">SlideShare</a>
+      
+    </footer>
+    <script>
+(function(f, a, t, h, o, m){
+	a[h]=a[h]||function(){
+		(a[h].q=a[h].q||[]).push(arguments)
+	};
+	o=f.createElement('script'),
+	m=f.getElementsByTagName('script')[0];
+	o.async=1; o.src=t; o.id='fathom-script';
+	m.parentNode.insertBefore(o,m)
+})(document, window, '//analytics.example.com/tracker.js', 'fathom');
+fathom('set', 'siteId', 'ABCDE');
+fathom('trackPageview');
+</script>
+
+  </body>
+  
+</html>

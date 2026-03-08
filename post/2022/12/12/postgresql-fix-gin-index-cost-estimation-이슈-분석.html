@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="ko-KR">
+  <head>
+    <link rel="stylesheet" href="//cdnjs.cloudflare.com/ajax/libs/highlight.js/9.12.0/styles/atom-one-light.min.css">
+    <script src="//cdnjs.cloudflare.com/ajax/libs/highlight.js/9.12.0/highlight.min.js"></script>
+    <script type="text/javascript" src="https://platform.linkedin.com/badges/js/profile.js" async defer>
+    </script>
+    <script>hljs.initHighlightingOnLoad();</script>
+
+    <link rel="apple-touch-icon" sizes="180x180" href="../../../../images/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="../../../../images/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="../../../../images/favicon-16x16.png">
+    <link rel="manifest" href="../../../../images/site.webmanifest">
+
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="개발자 이동욱의 블로그 입니다.">
+    <title>PostgreSQL - Fix gin index cost estimation 이슈 분석 | 개발자 이동욱</title>
+    <link rel="stylesheet" href="../../../../css/style.css" />
+    <link rel="stylesheet" href="../../../../css/fonts.css" />
+    <link rel="stylesheet" href="https://dongwooklee96.github.io/css/theme-override.css">
+    <header>
+
+  <nav>
+    <ul>
+      
+      
+      <li class="pull-left ">
+        <a href="https://dongwooklee96.github.io/">개발자 이동욱</a>
+      </li>
+      
+      
+      <li class="pull-left ">
+        <a href="../../../../categories/">카테고리</a>
+      </li>
+      
+      
+      <li class="pull-left ">
+        <a href="../../../../tags/">태그</a>
+      </li>
+      
+      
+      <li class="pull-left ">
+        <a href="../../../../works.html">포트폴리오</a>
+      </li>
+      
+
+    </ul>
+  </nav>
+  
+</header>
+
+    <meta name="google-site-verification" content="8He6x5Jy_qOvk1-o8TaN16TjmT9bZUA07bfm25WJhT0" />
+  
+<script>
+  (function() {
+    var w = window;
+    if (w.ChannelIO) {
+      return (window.console.error || window.console.log || function(){})('ChannelIO script included twice.');
+    }
+    var ch = function() {
+      ch.c(arguments);
+    };
+    ch.q = [];
+    ch.c = function(args) {
+      ch.q.push(args);
+    };
+    w.ChannelIO = ch;
+    function l() {
+      if (w.ChannelIOInitialized) {
+        return;
+      }
+      w.ChannelIOInitialized = true;
+      var s = document.createElement('script');
+      s.type = 'text/javascript';
+      s.async = true;
+      s.src = 'https://cdn.channel.io/plugin/ch-plugin-web.js';
+      s.charset = 'UTF-8';
+      var x = document.getElementsByTagName('script')[0];
+      x.parentNode.insertBefore(s, x);
+    }
+    if (document.readyState === 'complete') {
+      l();
+    } else if (window.attachEvent) {
+      window.attachEvent('onload', l);
+    } else {
+      window.addEventListener('DOMContentLoaded', l, false);
+      window.addEventListener('load', l, false);
+    }
+  })();
+  ChannelIO('boot', {
+    "pluginKey": "9206e085-d806-4e2a-8f28-852d12262f83"
+  });
+</script>
+<script src="https://buttr.dev/butter.js" data-site-id="bfjtxbyxzd" async></script>
+
+  </head>
+
+  <body>
+    <div class="page-container">
+      <div class="main-content">
+        <br/>
+
+<div class="article-meta">
+<h1><span class="title">PostgreSQL - Fix gin index cost estimation 이슈 분석</span></h1>
+<h2 class="author">이동욱</h2>
+<h2 class="date">2022/12/12</h2>
+<p class="terms">
+  
+  
+  Categories: <a href="../../../../categories/%EA%B8%B0%ED%83%80">기타</a> 
+  
+  
+  
+  Tags: <a href="../../../../tags/postgresql">PostgreSQL</a> 
+  
+  
+</p>
+</div>
+
+
+<div class="content-wrapper">
+  <main>
+    <ul>
+<li>해당 이슈는 <code>GIN</code> 인덱스의 비용 측정에서 버그가 있다는 이슈이고, 이를 해결하기 위한 패치를 포함하고 있다. 아래의 글을 잘 읽어보자.</li>
+</ul>
+<p><img src="https://dl.dropbox.com/s/3574rb3kzuvqjw1/Screenshot%202022-12-12%20at%2021.14.32.png" alt="">
+<a href="https://www.postgresql.org/message-id/3188617.44csPzL39Z%40aivenronan">Ronan Dunklau -&gt; PG Hackers</a></p>
+<pre tabindex="0"><code>1. B+TREE와 비교해서, GIN, GIST, SP-GIST 인덱스들을 CPU 비용을 계산하지 않는다. 엔트리 트리를 내려가는 동안에... -&gt; 이는 낮는 IO 비용을 가지고 있는 연산에서 문제가 될 수 있다.
+
+2. 네스티드 루프에서 많은 반복에 의해서 IO 비용이 줄어들 떄 모든 것이 SHARED BUFFER 에있기 때문에 비용이 무료라고 간주한다.
+
+3. 해당 이슈는 PG14 버전에서 발견되었으며, 해당 버전에서는 PG_TRGM, GIN 인덱스에서 &#39;=&#39; 연산자를 사용할 수 있다.
+
+4. 이전에는 B+TREE에 대해서만, 고려를 하고 있었다. 따라서 BTREE_GIN 익스텐션 역시 위와 같은 문제를 일으킬 것이라고 생각한다.
+</code></pre><ul>
+<li>
+<p>우선 패치는 <code>/src/backend/utils/adt/selfuncs.c</code> 에서 이루어진 것을 확인할 수 있다.</p>
+</li>
+<li>
+<p>해당 파일의 앞부분의 주석을 읽어보면, 선택도(SELECTIVITY) 함수와 표준 연산 및 인덱스 접근 메서드를 위한 인덱스 비용 추정 기능이라고 적혀 있다.</p>
+</li>
+</ul>
+<div class="highlight"><pre tabindex="0" style="background-color:#f7f7f7;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-sql" data-lang="sql"><span style="display:flex;"><span><span style="color:#cf222e">create</span><span style="color:#fff"> </span>temp<span style="color:#fff"> </span><span style="color:#cf222e">table</span><span style="color:#fff"> </span>t_gin_test_tbl<span style="color:#1f2328">(</span>i<span style="color:#fff"> </span>int4<span style="color:#1f2328">[],</span><span style="color:#fff"> </span>j<span style="color:#fff"> </span>int4<span style="color:#1f2328">[]);</span><span style="color:#fff">
+</span></span></span><span style="display:flex;"><span><span style="color:#cf222e">create</span><span style="color:#fff"> </span><span style="color:#cf222e">index</span><span style="color:#fff"> </span><span style="color:#cf222e">on</span><span style="color:#fff"> </span>t_gin_test_tbl<span style="color:#fff"> </span><span style="color:#cf222e">using</span><span style="color:#fff"> </span>gin<span style="color:#fff"> </span><span style="color:#1f2328">(</span>i<span style="color:#1f2328">,</span><span style="color:#fff"> </span>j<span style="color:#1f2328">);</span><span style="color:#fff">
+</span></span></span><span style="display:flex;"><span><span style="color:#cf222e">insert</span><span style="color:#fff"> </span><span style="color:#cf222e">into</span><span style="color:#fff"> </span>t_gin_test_tbl<span style="color:#fff">
+</span></span></span><span style="display:flex;"><span><span style="color:#cf222e">values</span><span style="color:#fff">
+</span></span></span><span style="display:flex;"><span><span style="color:#fff">  </span><span style="color:#1f2328">(</span><span style="color:#cf222e">null</span><span style="color:#1f2328">,</span><span style="color:#fff">    </span><span style="color:#cf222e">null</span><span style="color:#1f2328">),</span><span style="color:#fff">
+</span></span></span><span style="display:flex;"><span><span style="color:#fff">  </span><span style="color:#1f2328">(</span><span style="color:#0a3069">&#39;{}&#39;</span><span style="color:#1f2328">,</span><span style="color:#fff">    </span><span style="color:#cf222e">null</span><span style="color:#1f2328">),</span><span style="color:#fff">
+</span></span></span><span style="display:flex;"><span><span style="color:#fff">  </span><span style="color:#1f2328">(</span><span style="color:#0a3069">&#39;{1}&#39;</span><span style="color:#1f2328">,</span><span style="color:#fff">   </span><span style="color:#cf222e">null</span><span style="color:#1f2328">),</span><span style="color:#fff">
+</span></span></span><span style="display:flex;"><span><span style="color:#fff">  </span><span style="color:#1f2328">(</span><span style="color:#0a3069">&#39;{1,2}&#39;</span><span style="color:#1f2328">,</span><span style="color:#fff"> </span><span style="color:#cf222e">null</span><span style="color:#1f2328">),</span><span style="color:#fff">
+</span></span></span><span style="display:flex;"><span><span style="color:#fff">  </span><span style="color:#1f2328">(</span><span style="color:#cf222e">null</span><span style="color:#1f2328">,</span><span style="color:#fff">    </span><span style="color:#0a3069">&#39;{}&#39;</span><span style="color:#1f2328">),</span><span style="color:#fff">
+</span></span></span><span style="display:flex;"><span><span style="color:#fff">  </span><span style="color:#1f2328">(</span><span style="color:#cf222e">null</span><span style="color:#1f2328">,</span><span style="color:#fff">    </span><span style="color:#0a3069">&#39;{10}&#39;</span><span style="color:#1f2328">),</span><span style="color:#fff">
+</span></span></span><span style="display:flex;"><span><span style="color:#fff">  </span><span style="color:#1f2328">(</span><span style="color:#0a3069">&#39;{1,2}&#39;</span><span style="color:#1f2328">,</span><span style="color:#fff"> </span><span style="color:#0a3069">&#39;{10}&#39;</span><span style="color:#1f2328">),</span><span style="color:#fff">
+</span></span></span><span style="display:flex;"><span><span style="color:#fff">  </span><span style="color:#1f2328">(</span><span style="color:#0a3069">&#39;{2}&#39;</span><span style="color:#1f2328">,</span><span style="color:#fff">   </span><span style="color:#0a3069">&#39;{10}&#39;</span><span style="color:#1f2328">),</span><span style="color:#fff">
+</span></span></span><span style="display:flex;"><span><span style="color:#fff">  </span><span style="color:#1f2328">(</span><span style="color:#0a3069">&#39;{1,3}&#39;</span><span style="color:#1f2328">,</span><span style="color:#fff"> </span><span style="color:#0a3069">&#39;{}&#39;</span><span style="color:#1f2328">),</span><span style="color:#fff">
+</span></span></span><span style="display:flex;"><span><span style="color:#fff">  </span><span style="color:#1f2328">(</span><span style="color:#0a3069">&#39;{1,1}&#39;</span><span style="color:#1f2328">,</span><span style="color:#fff"> </span><span style="color:#0a3069">&#39;{10}&#39;</span><span style="color:#1f2328">);</span><span style="color:#fff">
+</span></span></span><span style="display:flex;"><span><span style="color:#fff">
+</span></span></span><span style="display:flex;"><span><span style="color:#cf222e">set</span><span style="color:#fff"> </span>enable_seqscan<span style="color:#fff"> </span><span style="color:#0550ae">=</span><span style="color:#fff"> </span><span style="color:#cf222e">off</span><span style="color:#1f2328">;</span><span style="color:#fff">
+</span></span></span><span style="display:flex;"><span><span style="color:#fff">
+</span></span></span><span style="display:flex;"><span><span style="color:#cf222e">explain</span><span style="color:#fff"> </span><span style="color:#1f2328">(</span>costs<span style="color:#fff"> </span><span style="color:#cf222e">off</span><span style="color:#1f2328">)</span><span style="color:#fff">
+</span></span></span><span style="display:flex;"><span><span style="color:#cf222e">select</span><span style="color:#fff"> </span><span style="color:#0550ae">*</span><span style="color:#fff"> </span><span style="color:#cf222e">from</span><span style="color:#fff"> </span>t_gin_test_tbl<span style="color:#fff"> </span><span style="color:#cf222e">where</span><span style="color:#fff"> </span><span style="color:#6639ba">array</span><span style="color:#1f2328">[</span><span style="color:#0550ae">0</span><span style="color:#1f2328">]</span><span style="color:#fff"> </span><span style="color:#0550ae">&lt;@</span><span style="color:#fff"> </span>i<span style="color:#1f2328">;</span><span style="color:#fff">
+</span></span></span><span style="display:flex;"><span><span style="color:#cf222e">select</span><span style="color:#fff"> </span><span style="color:#0550ae">*</span><span style="color:#fff"> </span><span style="color:#cf222e">from</span><span style="color:#fff"> </span>t_gin_test_tbl<span style="color:#fff"> </span><span style="color:#cf222e">where</span><span style="color:#fff"> </span><span style="color:#6639ba">array</span><span style="color:#1f2328">[</span><span style="color:#0550ae">0</span><span style="color:#1f2328">]</span><span style="color:#fff"> </span><span style="color:#0550ae">&lt;@</span><span style="color:#fff"> </span>i<span style="color:#1f2328">;</span><span style="color:#fff">
+</span></span></span><span style="display:flex;"><span><span style="color:#cf222e">select</span><span style="color:#fff"> </span><span style="color:#0550ae">*</span><span style="color:#fff"> </span><span style="color:#cf222e">from</span><span style="color:#fff"> </span>t_gin_test_tbl<span style="color:#fff"> </span><span style="color:#cf222e">where</span><span style="color:#fff"> </span><span style="color:#6639ba">array</span><span style="color:#1f2328">[</span><span style="color:#0550ae">0</span><span style="color:#1f2328">]</span><span style="color:#fff"> </span><span style="color:#0550ae">&lt;@</span><span style="color:#fff"> </span>i<span style="color:#fff"> </span><span style="color:#cf222e">and</span><span style="color:#fff"> </span><span style="color:#0a3069">&#39;{}&#39;</span><span style="color:#1f2328">::</span>int4<span style="color:#1f2328">[]</span><span style="color:#fff"> </span><span style="color:#0550ae">&lt;@</span><span style="color:#fff"> </span>j<span style="color:#1f2328">;</span><span style="color:#fff">
+</span></span></span></code></pre></div><ul>
+<li><code>gincostestimate</code> 함수에 디버거를 걸로 위의 스크립트를 실행시키면, <code>gin</code> 인덱스를 사용하게 되면서 <code>gincostestimate</code> 함수가 실행되는 것을 확인할 수 있다.</li>
+</ul>
+<p><img src="https://dl.dropbox.com/s/nylzhwx1o4ncxy5/Screenshot%202022-12-13%20at%2022.54.37.png" alt=""></p>
+<ul>
+<li>
+<p>추가된 곳의 코드를 살펴보면 인덱스 정보에 있는 트리의 높이 (<code>tree_height</code>) 가 <code>0</code> 보다 작으면 (구조체 주석에 보면, -1 이면 알 수 없는 값을 나타낸다.) 인덱스 트리 높이를 구해준다.</p>
+</li>
+<li>
+<p><code>numEntries</code> 와 <code>numEntryPages</code> 에 대해서 잘모르겠지만, 우선 이전에 <code>VACUUM</code>이 된적이 있으면 통계정보에서 해당 정보를 얻어오고, 아니라면 직접 계산을 해준다. 해당 정보를 통해서 트리 높이를 계산해준다.</p>
+</li>
+</ul>
+<p><img src="https://dl.dropbox.com/s/p6dwv2x005y88h3/Screenshot%202022-12-13%20at%2023.10.47.png" alt=""></p>
+<ul>
+<li>그리고 나서, <code>descentCost</code> 를 구해주는데, 튜플의 개수가 <code>1</code> 보다 크다면, 값을 구해준다. 위의 <code>if</code> 코드부분이 오류가 아닌가 싶었다. 왜냐하면, 위의 조건문과 상관없이 아래 코드가 실행되면서 위의 값이 덮어 쓰여지기 때문이다.</li>
+</ul>
+<p><img src="https://dl.dropbox.com/s/vlx73skwy3qj8lc/Screenshot%202022-12-13%20at%2023.15.59.png" alt="">
+<a href="https://www.postgresql.org/message-id/flat/4153708.1662675130%40sss.pgh.pa.us#39d5416cdfc7e8a0ef8ebebcc3309c12">Tom Lane -&gt; Ronan Dunklau</a></p>
+<ul>
+<li>
+<p>톰 레인의 답변을 보면, <code>gin</code> 인덱스 뿐만 아니라, 모든 인덱스에 대해서 올바르게 계산하고 있는지 확인을 해봐야 한다고 한다.</p>
+</li>
+<li>
+<p>그리고 나서 아래의 스크립트를 돌려봤는데 결과가 이상하게 나왔다고 한다.</p>
+</li>
+</ul>
+<pre tabindex="0"><code>CREATE EXTENSION btree_gist;
+CREATE EXTENSION pg_trgm;
+CREATE EXTENSION bloom;
+
+drop table if exists t1,t2;
+
+CREATE TABLE t1 (
+          id text
+        );
+
+CREATE TABLE t2 (
+          id text primary key,
+            t1_id text
+        );
+
+insert into t1 (id)
+select i::text FROM generate_series(1, 1500) as i;
+
+insert into t2 (id, t1_id)
+SELECT i::text, (i % 1500 + 1)::text FROM generate_series(1, 20000) i;
+
+ANALYZE t1, t2;
+
+SET random_page_cost = 0.00000001;
+-- SET random_page_cost = 1.0;
+SET enable_hashjoin = off;
+SET enable_mergejoin = off;
+SET enable_memoize = off;
+
+CREATE INDEX t1_btree_index ON t1 USING btree (id);
+explain (analyze, buffers) select * from t1 join t2 on t1.id = t2.t1_id ;
+DROP INDEX t1_btree_index;
+
+CREATE INDEX t1_gin_index ON t1 USING gin (id gin_trgm_ops);
+explain (analyze, buffers) select * from t1 join t2 on t1.id = t2.t1_id ;
+DROP INDEX t1_gin_index;
+
+CREATE INDEX t1_gist_index ON t1 USING gist (id);
+explain (analyze, buffers) select * from t1 join t2 on t1.id = t2.t1_id ;
+DROP INDEX t1_gist_index;
+
+CREATE INDEX t1_spgist_index ON t1 USING spgist (id);
+explain (analyze, buffers) select * from t1 join t2 on t1.id = t2.t1_id ;
+DROP INDEX t1_spgist_index;
+
+CREATE INDEX t1_hash_index ON t1 USING hash (id);
+explain (analyze, buffers) select * from t1 join t2 on t1.id = t2.t1_id ;
+DROP INDEX t1_hash_index;
+
+CREATE INDEX t1_brin_index ON t1 USING brin (id);
+explain (analyze, buffers) select * from t1 join t2 on t1.id = t2.t1_id ;
+DROP INDEX t1_brin_index;
+
+CREATE INDEX t1_bloom_index ON t1 USING bloom (id);
+explain (analyze, buffers) select * from t1 join t2 on t1.id = t2.t1_id ;
+DROP INDEX t1_bloom_index;
+</code></pre><p><img src="https://dl.dropbox.com/s/a6azc6el4ao8whb/Screenshot%202022-12-13%20at%2023.59.11.png" alt=""></p>
+<ul>
+<li>
+<p>확실히 B+TREE를 기준으로 보았을 때, 예상 비용이 더 적게 나왔음에도 불구하고, 실제 실행시간은 훨씬 오래걸린 것을 확인할 수 있다.</p>
+</li>
+<li>
+<p>패치에 대한 리뷰는 아래 이메일에서 이루어지는 것을 확인할 수 있다.</p>
+</li>
+</ul>
+<p><img src="https://dl.dropbox.com/s/2h3cha5iv86cuxd/Screenshot%202022-12-15%20at%200.01.16.png" alt=""></p>
+<ul>
+<li>
+<p>리뷰한 내용을 간략하게 요약하자면, <code>searchEntries</code> 에 대한 초기 탐색 비용은 계산하지만, 캐시 효과와 비슷하게 <code>arrayScans</code> 에 대해서도 확장을 해야한다고 말하는 것 같다.</p>
+</li>
+<li>
+<p>또한 트리의 높이를 구하는 계산식을 이해하지 못하겠고 (트리 높이가 1 일 때만 유효하게 보인다.) 주석이 지나치게 간단하다는 리뷰를 했다.</p>
+</li>
+<li>
+<p>또한, <code>btcostestimate</code> 에 있는 주석을 중복해서 사용하는 것이 소스코드를 읽는 사람들이 추측하는 것보다는 낫다고 하면서 아래 주석을 달 것을 추천했다.</p>
+</li>
+</ul>
+<pre tabindex="0"><code>* If there are ScalarArrayOpExprs, charge this once per SA scan.  The
+* ones after the first one are not startup cost so far as the overall
+* plan is concerned, so add them only to &#34;total&#34; cost.
+</code></pre><h3 id="참고-문헌">참고 문헌</h3>
+<ul>
+<li><a href="https://commitfest.postgresql.org/41/3796/">Fix GIN indexes cost estimation</a></li>
+</ul>
+
+    <a href="../../../../"> >> Home</a>
+  </main>
+</div>
+      </div> 
+    </div> 
+  <script src="https://utteranc.es/client.js"
+      repo="dongwooklee96/dongwooklee96.github.io"
+      issue-term="pathname"
+      theme="github-light"
+      crossorigin="anonymous"
+      async>
+  </script>
+  <footer>
+      
+<script>
+(function() {
+  function center_el(tagName) {
+    var tags = document.getElementsByTagName(tagName), i, tag;
+    for (i = 0; i < tags.length; i++) {
+      tag = tags[i];
+      var parent = tag.parentElement;
+      
+      if (parent.childNodes.length === 1) {
+        
+        if (parent.nodeName === 'A') {
+          parent = parent.parentElement;
+          if (parent.childNodes.length != 1) continue;
+        }
+        if (parent.nodeName === 'P') parent.style.textAlign = 'center';
+      }
+    }
+  }
+  var tagNames = ['img', 'embed', 'object'];
+  for (var i = 0; i < tagNames.length; i++) {
+    center_el(tagNames[i]);
+  }
+})();
+</script>
+
+      
+      <hr/>
+      <a href="mailto:sh95119@gmail.com">Mail</a> | <a href="https://github.com/dongwooklee96">Github</a> | <a href="https://www.linkedin.com/in/michael--lee96/">LinkedIn</a> | <a href="https://www.slideshare.net/DongWookLee57">SlideShare</a>
+      
+    </footer>
+    <script>
+(function(f, a, t, h, o, m){
+	a[h]=a[h]||function(){
+		(a[h].q=a[h].q||[]).push(arguments)
+	};
+	o=f.createElement('script'),
+	m=f.getElementsByTagName('script')[0];
+	o.async=1; o.src=t; o.id='fathom-script';
+	m.parentNode.insertBefore(o,m)
+})(document, window, '//analytics.example.com/tracker.js', 'fathom');
+fathom('set', 'siteId', 'ABCDE');
+fathom('trackPageview');
+</script>
+
+  </body>
+  
+</html>

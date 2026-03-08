@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="ko-KR">
+  <head>
+    <link rel="stylesheet" href="//cdnjs.cloudflare.com/ajax/libs/highlight.js/9.12.0/styles/atom-one-light.min.css">
+    <script src="//cdnjs.cloudflare.com/ajax/libs/highlight.js/9.12.0/highlight.min.js"></script>
+    <script type="text/javascript" src="https://platform.linkedin.com/badges/js/profile.js" async defer>
+    </script>
+    <script>hljs.initHighlightingOnLoad();</script>
+
+    <link rel="apple-touch-icon" sizes="180x180" href="../../../../images/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="../../../../images/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="../../../../images/favicon-16x16.png">
+    <link rel="manifest" href="../../../../images/site.webmanifest">
+
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="개발자 이동욱의 블로그 입니다.">
+    <title>LOCUST를 이용한 부하 테스트 | 개발자 이동욱</title>
+    <link rel="stylesheet" href="../../../../css/style.css" />
+    <link rel="stylesheet" href="../../../../css/fonts.css" />
+    <link rel="stylesheet" href="https://dongwooklee96.github.io/css/theme-override.css">
+    <header>
+
+  <nav>
+    <ul>
+      
+      
+      <li class="pull-left ">
+        <a href="https://dongwooklee96.github.io/">개발자 이동욱</a>
+      </li>
+      
+      
+      <li class="pull-left ">
+        <a href="../../../../categories/">카테고리</a>
+      </li>
+      
+      
+      <li class="pull-left ">
+        <a href="../../../../tags/">태그</a>
+      </li>
+      
+      
+      <li class="pull-left ">
+        <a href="../../../../works.html">포트폴리오</a>
+      </li>
+      
+
+    </ul>
+  </nav>
+  
+</header>
+
+    <meta name="google-site-verification" content="8He6x5Jy_qOvk1-o8TaN16TjmT9bZUA07bfm25WJhT0" />
+  
+<script>
+  (function() {
+    var w = window;
+    if (w.ChannelIO) {
+      return (window.console.error || window.console.log || function(){})('ChannelIO script included twice.');
+    }
+    var ch = function() {
+      ch.c(arguments);
+    };
+    ch.q = [];
+    ch.c = function(args) {
+      ch.q.push(args);
+    };
+    w.ChannelIO = ch;
+    function l() {
+      if (w.ChannelIOInitialized) {
+        return;
+      }
+      w.ChannelIOInitialized = true;
+      var s = document.createElement('script');
+      s.type = 'text/javascript';
+      s.async = true;
+      s.src = 'https://cdn.channel.io/plugin/ch-plugin-web.js';
+      s.charset = 'UTF-8';
+      var x = document.getElementsByTagName('script')[0];
+      x.parentNode.insertBefore(s, x);
+    }
+    if (document.readyState === 'complete') {
+      l();
+    } else if (window.attachEvent) {
+      window.attachEvent('onload', l);
+    } else {
+      window.addEventListener('DOMContentLoaded', l, false);
+      window.addEventListener('load', l, false);
+    }
+  })();
+  ChannelIO('boot', {
+    "pluginKey": "9206e085-d806-4e2a-8f28-852d12262f83"
+  });
+</script>
+<script src="https://buttr.dev/butter.js" data-site-id="bfjtxbyxzd" async></script>
+
+  </head>
+
+  <body>
+    <div class="page-container">
+      <div class="main-content">
+        <br/>
+
+<div class="article-meta">
+<h1><span class="title">LOCUST를 이용한 부하 테스트</span></h1>
+<h2 class="author">이동욱</h2>
+<h2 class="date">2021/10/21</h2>
+<p class="terms">
+  
+  
+  Categories: <a href="../../../../categories/%EA%B8%B0%ED%83%80">기타</a> 
+  
+  
+  
+  
+</p>
+</div>
+
+
+<div class="content-wrapper">
+  <main>
+    <h3 id="locust를-선택한-이유">LOCUST를 선택한 이유</h3>
+<hr>
+<ul>
+<li>
+<p>최근에 부하테스트를 진행할 일이 있었다. 여러가지 부하 테스팅 툴이 있었지만, 나는 <a href="https://locust.io/">LOCUST</a>를 선택 했다.</p>
+</li>
+<li>
+<p>LOCUST를 선택한 이유는 설치가 간단해보이고, 파이썬으로 스크립트를 작성해 코드로 관리할 수 있다는 점도 마음에 들었다.</p>
+</li>
+<li>
+<p>그리고 또한 웹 기반 UI를 제공하여 결과를 확인하거나, 조작하기도 편리하였다.</p>
+</li>
+</ul>
+<h3 id="설치-방법">설치 방법</h3>
+<hr>
+<p><img src="https://dl.dropbox.com/s/0b5wmn704oz4h7w/Screen%20Shot%202021-10-21%20at%2010.28.26%20AM.png" alt=""></p>
+<ul>
+<li>설치 방법은 그냥 터미널에서 다음 명령어를 입력하며 된다.</li>
+</ul>
+<pre tabindex="0"><code>pip3 install locust
+</code></pre><h3 id="테스트-방법">테스트 방법</h3>
+<hr>
+<ul>
+<li>원하는 폴더에 가서, <code>locustfile.py</code> 를 만들고 나서, 아래 코드를 작성한다.</li>
+</ul>
+<pre tabindex="0"><code>from locust import HttpUser, task
+
+class HelloWorldUser(HttpUser):
+  @task
+   def hello_world(self):
+     self.client.get(&#34;/hello&#34;)
+     self.client.get(&#34;/world&#34;)
+</code></pre><ul>
+<li>
+<p>가장 간단한 예제 코드이며, 해당 코드를 실행하면 <code>HTTP</code> 요청을 서버에 전송한다.</p>
+</li>
+<li>
+<p><code>LOCUST</code>를 실행하는 <code>locustfile.py</code>를 작성한 디렉터리에서 터미널에 아래 명령어를 입력하는 것이다.</p>
+</li>
+</ul>
+<pre tabindex="0"><code>locust --host=&#34;server address&#34;
+</code></pre><ul>
+<li>실행 하면, 사용자 수와 사용자가 증가하는 기간을 설정할 수 있고, 초당 응답 시간 및 전체적인 지표를 확인할 수 있다.</li>
+</ul>
+<pre tabindex="0"><code>
+from random import randint
+from locust import HttpUser, task
+
+
+class UserBehavior(HttpUser):
+
+    def on_start(self):
+        self.login()
+
+    def on_stop(self):
+        self.logout()
+
+    def login(self):
+        response = self.client.post(&#34;/api/v1/auth/login&#34;, json={&#34;user-id&#34;: &#34;id&#34;,
+                                                                &#34;user-pwd&#34;: &#34;pass&#34;})
+        access_token = response.json()[&#39;data&#39;][&#39;access_token&#39;]
+        self.client.headers.update({&#39;Authorization&#39;: &#39;Bearer &#39; + access_token})
+
+        # # user info
+        self.user_company_key = response.json()[&#39;data&#39;][&#39;user_info&#39;][&#39;company_key&#39;]
+
+    def logout(self):
+        self.client.delete(&#34;/api/v1/auth/logout_access_token&#34;)
+
+    # 조회
+    @task
+    def view_dashboard(self):
+        &#34;&#34;&#34;
+        HOME - DASH BOARD
+        &#34;&#34;&#34;
+        # get list
+        response = self.client.get(&#39;/api/v1/dashboard/summary-info?role=ADMIN&amp;company_key=26&#39;)
+        response = self.client.get(&#39;/api/v1/notice/dashboard-notices?company_key=26&#39;)
+        response = self.client.get(&#39;/api/v1/group/groups?show_deleted=0&amp;company_key=26&amp;by_requestor=0&#39;)
+        response = self.client.get(&#39;/api/v1/dashboard/compliance-list?offset=0&amp;count=12&amp;group_list=&amp;company_key=26&#39;)
+
+    @task
+    def view_home_notice(self):
+        &#34;&#34;&#34;
+        HOME - NOTICE
+        &#34;&#34;&#34;
+        # get list
+        response = self.client.get(
+            &#39;/api/v1/notice/notices?offset=0&amp;count=20&amp;company_key=26&amp;show_deleted=0&amp;is_cm=1&amp;is_admin=1&amp;is_service_admin=0&#39;)
+
+    @task
+    def view_training_my_training_to_do_list(self):
+        &#34;&#34;&#34;
+        TRAINING - MY TRAINING - TO DO LIST
+        &#34;&#34;&#34;
+        # get list
+        response = self.client.get(
+            &#39;/api/v1/contents/my-lecture/to-do-list?show_deleted=0&amp;offset=0&amp;count=20&amp;category_list=&amp;my_status=NOT+OPEN,+IN+PROGRESS,+OVERDUE&amp;status_list=ACTIVE,+EXPIRED&amp;after_active_date=1&amp;exclude_previous=1&amp;validity=1&amp;company_key=26&#39;)
+
+    @task
+    def view_training_my_training_optional_list(self):
+        &#34;&#34;&#34;
+        TRAINING - MY TRAINING - OPTIONAL
+        &#34;&#34;&#34;
+        # get list
+        response = self.client.get(
+            &#39;/api/v1/contents/lectures?show_deleted=0&amp;offset=0&amp;count=20&amp;status=ACTIVE&amp;training_type=OPTIONAL&amp;category_list=&amp;attended=0&amp;validity=1&amp;my_lecture=0&amp;sorting_mode=due_date_desc&amp;exclude_previous=1&amp;type=LECTURE&amp;company_key=26&#39;)
+
+    @task
+    def view_training_my_training_all_lectures(self):
+        &#34;&#34;&#34;
+        TRAINING - MY TRAINING - ALL
+        &#34;&#34;&#34;
+        # get list
+        response = self.client.get(
+            &#39;/api/v1/contents/my-lecture/to-do-list?show_deleted=0&amp;offset=0&amp;count=20&amp;category_list=238,239,267,268,240,242,489,366,367,368,488,343,369,370,472,473,371,312,382,467,476,483,490,482,495,491,493,496,497&amp;validity=1&amp;company_key=26&#39;)
+
+    @task
+    def view_all_training_list(self):
+        &#34;&#34;&#34;
+        TRAINING - ALL TRAINING
+        &#34;&#34;&#34;
+        # get list
+        response = self.client.get(&#39;/api/v1/user/all_user_list?company_key=26&amp;user_status_list=ACTIVE&#39;)
+        response = self.client.get(&#39;/api/v1/job-title/all-job-titles?company_key=26&#39;)
+        response = self.client.get(&#39;/api/v1/contents/categories-from-dic?exclude_previous=1&amp;company_key=26&#39;)
+        response = self.client.get(
+            &#39;/api/v1/contents/lectures?show_deleted=0&amp;offset=0&amp;count=20&amp;category_list=&amp;exclude_previous=1&amp;company_key=26&#39;)
+
+    @task
+    def view_user_management_group(self):
+        &#34;&#34;&#34;
+        USER_MANAGEMENT - GROUP
+        &#34;&#34;&#34;
+        # get list
+        response = self.client.get(&#39;/api/v1/group/groups?show_deleted=0&amp;company_key=26&amp;by_requestor=0&#39;)
+
+    @task
+    def view_user_management_job_title(self):
+        &#34;&#34;&#34;
+        USER_MANAGEMENT - JOB TITLE
+        &#34;&#34;&#34;
+        # get list
+        response = self.client.get(&#39;/api/v1/job-title/job-titles?show_deleted=0&amp;offset=0&amp;count=20&amp;company_key=26&#39;)
+
+    @task
+    def view_user_management_user(self):
+        &#34;&#34;&#34;
+        USER_MANAGEMENT - USER
+        &#34;&#34;&#34;
+        # get list
+        response = self.client.get(&#39;/api/v1/user/all_user_list?company_key=26&amp;user_status_list=ACTIVE&#39;)
+        response = self.client.get(&#39;/api/v1/job-title/all-job-titles?company_key=26&#39;)
+        response = self.client.get(&#39;/api/v1/group/groups?show_deleted=0&amp;company_key=26&amp;by_requestor=0&#39;)
+
+        response = self.client.get(
+            &#39;/api/v1/user/users?status=ACTIVE,INACTIVE&amp;offset=0&amp;count=20&amp;roles=&amp;group_list=&amp;show_deleted=0&amp;company_key=26&#39;)
+
+    @task
+    def view_contents_management_category(self):
+        &#34;&#34;&#34;
+        CONTENTS MANAGEMENT - CATEGORY
+        &#34;&#34;&#34;
+        # get list
+        response = self.client.get(&#39;/api/v1/contents/categories?show_deleted=0&amp;exclude_previous=0&amp;company_key=26&#39;)
+
+    @task
+    def view_contents_management_lecture(self):
+        &#34;&#34;&#34;
+        CONTENTS MANAGEMENT - LECTURE
+        &#34;&#34;&#34;
+        # get list
+        response = self.client.get(&#39;/api/v1/job-title/all-job-titles?company_key=26&#39;)
+        response = self.client.get(&#39;/api/v1/user/all_user_list?company_key=26&amp;user_status_list=ACTIVE&#39;)
+
+        response = self.client.get(
+            &#39;/api/v1/contents/lectures?show_deleted=0&amp;offset=0&amp;count=20&amp;category_list=&amp;exclude_previous=1&amp;type=LECTURE&amp;company_key=26&#39;)
+
+    @task
+    def view_contents_management_quiz(self):
+        &#34;&#34;&#34;
+        CONTENTS MANAGEMENT - QUIZ
+        &#34;&#34;&#34;
+        # get list
+        response = self.client.get(
+            &#39;/api/v1/contents/quizzes?show_deleted=0&amp;offset=0&amp;count=20&amp;status=ACTIVE,+INACTIVE&amp;company_key=26&#39;)
+
+    @task
+    def view_contents_management_course(self):
+        &#34;&#34;&#34;
+        CONTENTS MANAGEMENT - COURSE
+        &#34;&#34;&#34;
+        # get list
+        response = self.client.get(&#39;/api/v1/job-title/all-job-titles?company_key=26&#39;)
+        response = self.client.get(&#39;/api/v1/user/all_user_list?company_key=26&amp;user_status_list=ACTIVE&#39;)
+        response = self.client.get(&#39;/api/v1/contents/categories-from-dic?exclude_previous=1&amp;company_key=26&#39;)
+        response = self.client.get(
+            &#39;/api/v1/contents/lectures?show_deleted=0&amp;offset=0&amp;count=20&amp;category_list=&amp;exclude_previous=1&amp;type=COURSE&amp;company_key=26&#39;)
+
+    @task
+    def view_learning_progress_training(self):
+        &#34;&#34;&#34;
+        LEARNING PROGRESS - TRAINING
+        &#34;&#34;&#34;
+        # get list
+        response = self.client.get(&#39;/api/v1/contents/categories-from-dic?company_key=26&#39;)
+        response = self.client.get(&#39;/api/v1/progress/lectures?offset=0&amp;count=20&amp;category_list=&amp;company_key=26&#39;)
+
+    @task
+    def view_learning_progress_user(self):
+        &#34;&#34;&#34;
+        LEARNING PROGRESS - USER
+        &#34;&#34;&#34;
+        # get list
+        response = self.client.get(&#39;/api/v1/user/all_user_list_by_requester?company_key=26&amp;user_status_list=ACTIVE&#39;)
+        response = self.client.get(&#39;/api/v1/group/groups?show_deleted=0&amp;company_key=26&amp;by_requestor=1&#39;)
+        response = self.client.get(&#39;/api/v1/contents/categories-from-dic?company_key=26&#39;)
+        response = self.client.get(
+            &#39;/api/v1/progress/users?offset=0&amp;count=20&amp;show_deleted=0&amp;category_list=&amp;show_inactive_user=false&amp;company_key=26&#39;)
+
+    @task
+    def view_system_management(self):
+        &#34;&#34;&#34;
+        SYSTEM MANAGEMENT
+        &#34;&#34;&#34;
+        response = self.client.get(&#39;/api/v1/sys/system?company_key=26&#39;)
+
+    # 생성
+    @task
+    def add_category(self):
+        &#34;&#34;&#34;
+        CONTENTS MANAGEMENT - CATEGORY - ADD
+        &#34;&#34;&#34;
+        num1 = randint(0, 5000)
+        num2 = randint(0, 5000)
+        response = self.client.post(&#39;/api/v1/contents/categories&#39;, json={
+            &#34;parent_category_name&#34;: &#34;NEW COMPANY 1&#34;,
+            &#34;parent_category_key&#34;: 0,
+            &#34;category_name&#34;: &#34;test_category_&#34; + str(num1) + &#34;_&#34; + str(num2),
+            &#34;note&#34;: None,
+            &#34;training_type&#34;: &#34;MANDATORY&#34;,
+            &#34;due_days&#34;: None,
+            &#34;alarm&#34;: 0,
+            &#34;alarm_days&#34;: 0,
+            &#34;deleted&#34;: 0,
+            &#34;status&#34;: &#34;ACTIVE&#34;,
+            &#34;trainee_list&#34;: [],
+            &#34;mandatory_trainee_list&#34;: [],
+            &#34;optional_trainee_list&#34;: [],
+            &#34;category_key&#34;: -1,
+            &#34;inactive_date&#34;: None,
+            &#34;will_inactive&#34;: 0,
+            &#34;name&#34;: &#34;test_category_1&#34;,
+            &#34;company_key&#34;: 26
+        })
+
+    @task
+    def add_lecture(self):
+        &#34;&#34;&#34;
+        CONTENTS MANAGEMENT - LECTURE - ADD
+        &#34;&#34;&#34;
+        num1 = randint(0, 5000)
+        num2 = randint(0, 5000)
+        response = self.client.post(&#39;/api/v1/contents/lectures&#39;, json={
+            &#34;category_key&#34;: 497,
+            &#34;name&#34;: &#34;lecture_&#34; + str(num1) + &#34;_&#34; + str(num2),
+            &#34;practitioner_type&#34;: None,
+            &#34;training_year&#34;: None,
+            &#34;note&#34;: None,
+            &#34;training_type&#34;: &#34;MANDATORY&#34;,
+            &#34;lecture_length&#34;: 0,
+            &#34;active_date&#34;: &#34;2021-10-20&#34;,
+            &#34;inactive_date&#34;: &#34;9999-12-31&#34;,
+            &#34;due_date&#34;: None,
+            &#34;due_days&#34;: 1,
+            &#34;alarm&#34;: 0,
+            &#34;alarm_days&#34;: 0,
+            &#34;certificate&#34;: 0,
+            &#34;complete_date_mode&#34;: &#34;AUTO_ASSIGN&#34;,
+            &#34;trainee_list&#34;: [
+                {&#34;trainee_key&#34;: 1013, &#34;value&#34;: &#34;dwlee&#34;, &#34;trainee_type&#34;: &#34;USER&#34;, &#34;training_type&#34;: &#34;MANDATORY&#34;}],
+            &#34;mandatory_trainee_list&#34;: [
+                {&#34;trainee_key&#34;: 1013, &#34;value&#34;: &#34;dwlee&#34;, &#34;trainee_type&#34;: &#34;USER&#34;, &#34;training_type&#34;: &#34;MANDATORY&#34;}],
+            &#34;optional_trainee_list&#34;: [], &#34;include_contents&#34;: 0, &#34;contents_type&#34;: None, &#34;contents_name&#34;: None,
+            &#34;contents_url&#34;: None,
+            &#34;contents_link&#34;: &#34;&#34;, &#34;completion_period&#34;: 0, &#34;visibility&#34;: False, &#34;add_on_file_name&#34;: None,
+            &#34;add_on_file_url&#34;: None,
+            &#34;include_quiz&#34;: 0, &#34;quiz_type&#34;: None, &#34;quiz_key&#34;: None, &#34;number_of_quiz&#34;: 0, &#34;passing_score&#34;: 0,
+            &#34;start_date&#34;: None,
+            &#34;end_date&#34;: None, &#34;has_quiz_time_limit&#34;: 0, &#34;quiz_time_limit&#34;: 0, &#34;company_key&#34;: 26
+        })
+</code></pre><ul>
+<li>
+<p>위는 내가 작성한 스크립트이다. 특이한 점으로는 부하 테스트를 실행하고 끝낼 때 <code>on_start()</code> 메서드와, <code>on_stop()</code> 메서드를 이용하여 로그인과 로그아웃을 하는 것이다.</p>
+</li>
+<li>
+<p>그리고 로그인 할 때 반환되는 <code>JWT</code> 토큰정보를 <code>self.client.headers.update</code>를 이용하여 저장하는 것을 확인할 수 있다.</p>
+</li>
+<li>
+<p>이렇게 하면, API 호출을 하기 위해서 토큰이 필요하더라도 문제 없이 호출할 수 있다.</p>
+</li>
+</ul>
+<h3 id="참고-문헌">참고 문헌</h3>
+<hr>
+<ul>
+<li><a href="https://docs.locust.io/en/stable/">locust- doc</a></li>
+<li><a href="https://loadforge.com/directory/getting_auth_token">locust - Getting Auth Token</a></li>
+</ul>
+
+    <a href="../../../../"> >> Home</a>
+  </main>
+</div>
+      </div> 
+    </div> 
+  <script src="https://utteranc.es/client.js"
+      repo="dongwooklee96/dongwooklee96.github.io"
+      issue-term="pathname"
+      theme="github-light"
+      crossorigin="anonymous"
+      async>
+  </script>
+  <footer>
+      
+<script>
+(function() {
+  function center_el(tagName) {
+    var tags = document.getElementsByTagName(tagName), i, tag;
+    for (i = 0; i < tags.length; i++) {
+      tag = tags[i];
+      var parent = tag.parentElement;
+      
+      if (parent.childNodes.length === 1) {
+        
+        if (parent.nodeName === 'A') {
+          parent = parent.parentElement;
+          if (parent.childNodes.length != 1) continue;
+        }
+        if (parent.nodeName === 'P') parent.style.textAlign = 'center';
+      }
+    }
+  }
+  var tagNames = ['img', 'embed', 'object'];
+  for (var i = 0; i < tagNames.length; i++) {
+    center_el(tagNames[i]);
+  }
+})();
+</script>
+
+      
+      <hr/>
+      <a href="mailto:sh95119@gmail.com">Mail</a> | <a href="https://github.com/dongwooklee96">Github</a> | <a href="https://www.linkedin.com/in/michael--lee96/">LinkedIn</a> | <a href="https://www.slideshare.net/DongWookLee57">SlideShare</a>
+      
+    </footer>
+    <script>
+(function(f, a, t, h, o, m){
+	a[h]=a[h]||function(){
+		(a[h].q=a[h].q||[]).push(arguments)
+	};
+	o=f.createElement('script'),
+	m=f.getElementsByTagName('script')[0];
+	o.async=1; o.src=t; o.id='fathom-script';
+	m.parentNode.insertBefore(o,m)
+})(document, window, '//analytics.example.com/tracker.js', 'fathom');
+fathom('set', 'siteId', 'ABCDE');
+fathom('trackPageview');
+</script>
+
+  </body>
+  
+</html>
